@@ -40,6 +40,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--violet); outlin
 #app[data-theme="paper"] { --surface: var(--paper); }
 #app[data-theme="gray"] { --surface: var(--concrete); }
 #app[data-theme="lavender"] { --surface: var(--lavender); }
+#app[data-theme="sun"] { --surface: var(--sun); }
 #scene { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #coin-scene { position: fixed; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
@@ -95,7 +96,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--violet); outlin
 .slide-note { max-width: 46ch; margin: 20px 0 0; padding-top: 14px; border-top: 1px solid var(--carbon); font-size: .86rem; line-height: 1.5; }
 
 .slide-figure { position: relative; z-index: 2; width: 100%; margin: 0; padding: 12px; border: 1px solid var(--carbon); border-radius: 24px; background: var(--paper); transform: rotate(1.5deg); }
-.slide-figure img { display: block; width: 100%; height: auto; max-height: min(52vh, 470px); aspect-ratio: 1.62; border-radius: 15px; object-fit: contain; background: var(--soft-mist); }
+.slide-figure--small { width: min(100%, 360px); justify-self: center; }
+.slide-figure img { display: block; width: 100%; height: auto; max-height: min(52vh, 470px); aspect-ratio: var(--image-ratio, 1.62); border-radius: 15px; object-fit: contain; background: var(--soft-mist); }
 .slide-content--image { grid-template-columns: minmax(0, .9fr) minmax(300px, 1fr); }
 .slide-content--image .slide-copy h1 { font-size: clamp(2.7rem, min(6.4vw, 7.4dvh), 6.7rem); }
 .slide-content--split, .slide-content--list, .slide-content--wordmark, .slide-content--recap { grid-template-columns: 1fr; }
@@ -143,6 +145,84 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--violet); outlin
 .nav-button:hover:not(:disabled) { background: var(--carbon); color: var(--paper); transform: translateY(-2px); }
 .nav-button:active:not(:disabled) { transform: scale(.94); }
 .nav-button:disabled { opacity: .42; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.slide-dock {
+  position: fixed;
+  z-index: 10;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: max(20px, env(safe-area-inset-bottom));
+  transition: height 220ms ease;
+}
+.slide-dock.is-open { height: 248px; }
+.slide-dock__sensor {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: max(20px, env(safe-area-inset-bottom));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+}
+.slide-dock__sensor:hover { opacity: .16; background: var(--violet); }
+.slide-dock__sensor:active { opacity: .3; background: var(--violet); }
+.slide-dock__sensor:focus-visible { opacity: 1; outline: 3px solid var(--violet); outline-offset: -4px; background: rgb(255 255 255 / 65%); }
+.slide-dock__panel {
+  position: absolute;
+  right: 16px;
+  bottom: 62px;
+  left: 16px;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid var(--carbon);
+  border-radius: 24px;
+  background: rgb(255 255 255 / 96%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(16px) scale(.98);
+  transform-origin: bottom center;
+  transition: opacity 180ms ease, transform 220ms cubic-bezier(.2,.8,.2,1);
+}
+.slide-dock.is-open .slide-dock__panel { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+.slide-dock__cards { display: flex; height: 148px; gap: 12px; overflow-x: auto; overscroll-behavior-inline: contain; padding: 2px 2px 8px; scroll-snap-type: x mandatory; scrollbar-color: var(--carbon) var(--soft-mist); scrollbar-width: thin; }
+.slide-nav-card {
+  position: relative;
+  display: flex;
+  width: 172px;
+  min-width: 172px;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--carbon);
+  border-radius: 16px;
+  background: var(--card-tone, var(--paper));
+  color: var(--carbon);
+  text-align: left;
+  scroll-snap-align: start;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+.slide-nav-card[data-theme="sky"] { --card-tone: var(--sky); }
+.slide-nav-card[data-theme="paper"] { --card-tone: var(--paper); }
+.slide-nav-card[data-theme="gray"] { --card-tone: var(--concrete); }
+.slide-nav-card[data-theme="lavender"] { --card-tone: var(--lavender); }
+.slide-nav-card[data-theme="sun"] { --card-tone: var(--sun); }
+.slide-nav-card:hover { transform: translateY(-4px); }
+.slide-nav-card:active { transform: translateY(0) scale(.98); }
+.slide-nav-card[aria-current="step"] { border-width: 3px; padding: 12px; box-shadow: 4px 4px 0 var(--carbon); }
+.slide-nav-card__number { font-size: .7rem; font-weight: 800; letter-spacing: .08em; }
+.slide-nav-card__title { display: -webkit-box; width: 100%; overflow: hidden; font-size: 1.05rem; font-weight: 800; line-height: 1.02; text-overflow: ellipsis; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@media (prefers-reduced-motion: reduce) {
+  .slide-dock, .slide-dock__sensor, .slide-dock__panel, .slide-nav-card { transition-duration: .01ms; }
+}
 .slide-content.is-leaving { animation-duration: 340ms; animation-timing-function: cubic-bezier(.7,0,.2,1); animation-fill-mode: both; }
 .slide-content.is-entering { animation: frame-settle 540ms cubic-bezier(.16,1,.3,1) both; }
 .slide-content[data-transition="hinge"].is-leaving { animation-name: hinge-out; }
@@ -157,6 +237,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--violet); outlin
 .slide-content[data-transition="sweep"].is-leaving { animation-name: sweep-out; }
 .slide-content[data-transition="fold"].is-leaving { animation-name: fold-out; }
 .slide-content[data-transition="burst"].is-leaving { animation-name: burst-out; }
+.slide-content[data-transition="ripple"].is-leaving { animation-name: ripple-out; }
 .slide-content.is-entering .animate-in {
   animation-duration: 680ms;
   animation-delay: calc(var(--stagger-index, 0) * 58ms + 30ms);
@@ -212,6 +293,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--violet); outlin
 @keyframes fold-in { from { opacity: 0; transform: perspective(1000px) rotateX(75deg) scaleY(.5); transform-origin: center bottom; } to { opacity: 1; transform: perspective(1000px) rotateX(0) scaleY(1); } }
 @keyframes burst-out { to { opacity: 0; transform: scale(1.5) rotate(calc(var(--travel-direction) * 8deg)); filter: blur(20px); } }
 @keyframes burst-in { from { opacity: 0; transform: scale(.45) rotate(calc(var(--travel-direction) * -8deg)); filter: blur(16px); } 72% { opacity: 1; transform: scale(1.04); filter: blur(0); } to { transform: scale(1); } }
+@keyframes ripple-out { to { opacity: 0; clip-path: circle(0 at 50% 50%); transform: scale(.86) rotate(calc(var(--travel-direction) * 5deg)); filter: blur(8px); } }
 
 @media (max-width: 850px) {
   .deck-shell { padding-inline: clamp(16px, 4vw, 34px); }

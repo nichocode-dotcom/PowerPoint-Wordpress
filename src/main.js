@@ -128,6 +128,18 @@ const slides = [
     points: ['Header mengarahkan', 'Main menyampaikan', 'Footer melengkapi'],
     visual: 'recap',
   },
+  {
+    theme: 'sun',
+    kicker: 'AYO BERLATIH',
+    title: "LET'S\nPRACTICE",
+    body: 'Saatnya mencoba menyusun halaman website dengan WordPress dan Elementor.',
+    image: '/images/meme.jpg',
+    imageWidth: 534,
+    imageHeight: 523,
+    imageSize: 'small',
+    alt: 'Meme wajah tersenyum dengan tulisan “CIHUYY”',
+    visual: 'image',
+  },
 ]
 
 const ribbonPresets = [
@@ -144,6 +156,7 @@ const ribbonPresets = [
   [{ color: '#5c4ade', x: 2.5, y: -1.15, angle: -0.48, scale: 0.62 }, { color: '#ffd731', x: -2.55, y: 1.2, angle: 0.35, scale: 0.6 }],
   [{ color: '#55db9c', x: -2.5, y: 1.2, angle: 0.42, scale: 0.63 }, { color: '#fb4903', x: 2.6, y: -1.2, angle: -0.4, scale: 0.58 }, { color: '#4da2ff', x: 0, y: 1.95, angle: 0.1, scale: 0.33 }],
   [{ color: '#4da2ff', x: 0, y: -1.85, angle: 0.1, scale: 0.75 }, { color: '#5c4ade', x: -2.6, y: 1.15, angle: -0.42, scale: 0.55 }, { color: '#55db9c', x: 2.55, y: 1.2, angle: 0.4, scale: 0.55 }],
+  [{ color: '#fb4903', x: -2.55, y: 1.2, angle: 0.48, scale: 0.6 }, { color: '#4da2ff', x: 2.55, y: -1.15, angle: -0.46, scale: 0.65 }, { color: '#5c4ade', x: 0, y: 1.95, angle: 0.1, scale: 0.31 }],
 ]
 
 const app = document.querySelector('#app')
@@ -152,7 +165,7 @@ app.innerHTML = `
   <canvas id="coin-scene" aria-hidden="true"></canvas>
   <div class="deck-shell">
     <section class="stage" aria-label="Slide presentasi">
-      <div class="slide-content" id="slide-content" aria-live="polite" aria-atomic="true"></div>
+    <div class="slide-content" id="slide-content" tabindex="-1" aria-live="polite" aria-atomic="true"></div>
     </section>
     <footer class="deck-controls">
       <div class="control-row">
@@ -163,16 +176,34 @@ app.innerHTML = `
       </div>
     </footer>
   </div>
+  <nav class="slide-dock" id="slide-dock" aria-label="Pilih slide">
+    <div class="slide-dock__panel" id="slide-dock-panel" aria-hidden="true" inert>
+      <div class="slide-dock__cards">
+        ${slides.map((slide, index) => `<button class="slide-nav-card" type="button" data-slide-index="${index}" data-theme="${slide.theme}" aria-label="Buka slide ${index + 1}: ${slide.title.replaceAll('\n', ' ')}"${index === 0 ? ' aria-current="step"' : ''}>
+          <span class="slide-nav-card__number">${String(index + 1).padStart(2, '0')}</span>
+          <span class="slide-nav-card__title">${slide.title.replaceAll('\n', ' ')}</span>
+        </button>`).join('')}
+      </div>
+    </div>
+    <button class="slide-dock__sensor" id="slide-dock-sensor" type="button" aria-label="Buka navigasi slide" aria-expanded="false" aria-controls="slide-dock-panel">
+      <span class="visually-hidden">Buka navigasi slide</span>
+    </button>
+  </nav>
 `
 
 const slideContent = document.querySelector('#slide-content')
 const previousButton = document.querySelector('#previous-slide')
 const nextButton = document.querySelector('#next-slide')
 const coinMotionToggle = document.querySelector('#coin-motion-toggle')
+const slideDock = document.querySelector('#slide-dock')
+const slideDockPanel = document.querySelector('#slide-dock-panel')
+const slideDockSensor = document.querySelector('#slide-dock-sensor')
+const slideNavCards = [...document.querySelectorAll('.slide-nav-card')]
+const slideNavScroller = document.querySelector('.slide-dock__cards')
 let currentSlide = 0
 let transitionLock = false
 let transitionFrame
-const transitionPatterns = ['hinge', 'zoom', 'curtain', 'drop', 'roll', 'split', 'flip', 'rise', 'spiral', 'sweep', 'fold', 'burst']
+const transitionPatterns = ['hinge', 'zoom', 'curtain', 'drop', 'roll', 'split', 'flip', 'rise', 'spiral', 'sweep', 'fold', 'burst', 'ripple']
 
 const renderSlide = (slide, index) => {
   const points = slide.points
@@ -186,7 +217,7 @@ const renderSlide = (slide, index) => {
       </article>`).join('')}</div>`
     : ''
   const image = slide.image
-    ? `<figure class="slide-figure animate-in" style="--stagger-index:5"><img src="${slide.image}" alt="${slide.alt}" width="1000" height="620" ${index > 1 ? 'loading="lazy"' : 'fetchpriority="high"'} /></figure>`
+    ? `<figure class="slide-figure${slide.imageSize === 'small' ? ' slide-figure--small' : ''} animate-in" style="--stagger-index:5"><img src="${slide.image}" alt="${slide.alt}" width="${slide.imageWidth ?? 1000}" height="${slide.imageHeight ?? 620}" style="--image-ratio:${slide.imageWidth ?? 1000} / ${slide.imageHeight ?? 620}" ${index > 1 ? 'loading="lazy"' : 'fetchpriority="high"'} /></figure>`
     : ''
   const visual = slide.visual === 'cover'
     ? '<div class="cover-stickers" aria-hidden="true"><span class="sticker sticker--ember animate-in" style="--stagger-index:4">WEB</span><span class="sticker sticker--sun animate-in" style="--stagger-index:5">.com</span><span class="sticker sticker--violet animate-in" style="--stagger-index:6">CMS</span></div>'
@@ -211,6 +242,10 @@ const renderSlide = (slide, index) => {
   app.dataset.theme = slide.theme
   previousButton.disabled = index === 0
   nextButton.disabled = index === slides.length - 1
+  slideNavCards.forEach((card, cardIndex) => {
+    if (cardIndex === index) card.setAttribute('aria-current', 'step')
+    else card.removeAttribute('aria-current')
+  })
   document.title = `${slide.title.replace('\n', ' ')} | WordPress & Elementor`
 }
 
@@ -237,6 +272,69 @@ const goToSlide = (nextIndex, direction = 1) => {
     }, duration)
   }, duration * 0.42)
 }
+
+let dockPinnedOpen = false
+let suppressDockFocus = false
+const setDockOpen = (open, pinned = false) => {
+  dockPinnedOpen = open && pinned
+  slideDock.classList.toggle('is-open', open)
+  slideDockSensor.setAttribute('aria-expanded', String(open))
+  slideDockPanel.setAttribute('aria-hidden', String(!open))
+  slideDockPanel.inert = !open
+}
+
+slideDockSensor.addEventListener('pointerenter', (event) => {
+  if (event.pointerType === 'mouse') setDockOpen(true)
+})
+slideDock.addEventListener('pointerleave', () => {
+  if (!dockPinnedOpen && !slideDock.contains(document.activeElement)) setDockOpen(false)
+})
+slideDock.addEventListener('focusin', () => {
+  if (suppressDockFocus) {
+    suppressDockFocus = false
+    return
+  }
+  setDockOpen(true)
+})
+slideDock.addEventListener('focusout', (event) => {
+  if (!dockPinnedOpen && !slideDock.contains(event.relatedTarget)) setDockOpen(false)
+})
+slideDockSensor.addEventListener('click', (event) => {
+  if (event.detail > 0 && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    setDockOpen(true)
+    return
+  }
+  if (event.detail === 0) {
+    setDockOpen(!dockPinnedOpen, !dockPinnedOpen)
+    return
+  }
+  setDockOpen(!slideDock.classList.contains('is-open'), true)
+})
+slideNavScroller.addEventListener('wheel', (event) => {
+  if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+  event.preventDefault()
+  const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE
+    ? 16
+    : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+      ? slideNavScroller.clientWidth
+      : 1
+  slideNavScroller.scrollBy({ left: -event.deltaY * unit, behavior: 'smooth' })
+}, { passive: false })
+slideDock.addEventListener('click', (event) => {
+  const card = event.target.closest('.slide-nav-card')
+  if (!card) return
+  const nextIndex = Number(card.dataset.slideIndex)
+  setDockOpen(false)
+  goToSlide(nextIndex, nextIndex > currentSlide ? 1 : -1)
+  slideContent.focus()
+})
+window.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !slideDock.classList.contains('is-open')) return
+  dockPinnedOpen = false
+  setDockOpen(false)
+  suppressDockFocus = document.activeElement !== slideDockSensor
+  slideDockSensor.focus()
+})
 
 previousButton.addEventListener('click', () => goToSlide(currentSlide - 1, -1))
 nextButton.addEventListener('click', () => goToSlide(currentSlide + 1, 1))
