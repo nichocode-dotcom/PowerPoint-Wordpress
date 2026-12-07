@@ -4,9 +4,9 @@ import './style.css'
 const slides = [
   {
     theme: 'sky',
-    kicker: 'PENGEMBANGAN WEBSITE',
+    kicker: '',
     title: 'WordPress\n& Elementor',
-    body: 'Mengenal fondasi website dan cara membangunnya dengan lebih mudah.',
+    body: 'Mengenal fondasi website dan bagaimana cara membangunnya.',
     visual: 'cover',
   },
   {
@@ -14,7 +14,7 @@ const slides = [
     kicker: '01 / DASAR',
     title: 'Apa itu website?',
     body: 'Kumpulan halaman digital yang saling terhubung dan diakses lewat internet menggunakan domain.',
-    points: ['Memuat teks, gambar, video, dan tautan', 'Dibuka melalui browser', 'Contoh: situs resmi Universitas Teknologi Yogyakarta'],
+    points: ['Memuat teks, gambar, video, dan tautan', 'Dibuka melalui browser', 'Contoh: Situs Resmi Universitas Teknologi Yogyakarta'],
     image: '/images/website-uty.png',
     alt: 'Tampilan website Universitas Teknologi Yogyakarta',
     visual: 'image',
@@ -72,8 +72,8 @@ const slides = [
     title: 'Theme & plugin',
     body: 'Keduanya memperluas website, tetapi mengerjakan hal yang berbeda.',
     split: [
-      { title: 'Theme', text: 'Mengatur rupa: warna, font, dan layout.', color: 'blue' },
-      { title: 'Plugin', text: 'Menambah kemampuan: formulir, SEO, galeri, dan lainnya.', color: 'sun' },
+      { title: 'Theme', text: 'Mengatur tampilan: warna, font, dan layout.', color: 'blue' },
+      { title: 'Plugin', text: 'Menambah fungsionalitas: formulir, SEO, galeri, dan lainnya.', color: 'sun' },
     ],
     note: 'Contoh plugin: Elementor, Yoast SEO / Rank Math, Contact Form 7, LiteSpeed Cache.',
     visual: 'split',
@@ -176,6 +176,7 @@ app.innerHTML = `
       </div>
     </footer>
   </div>
+  <div class="print-deck" id="print-deck" aria-hidden="true"></div>
   <nav class="slide-dock" id="slide-dock" aria-label="Pilih slide">
     <div class="slide-dock__panel" id="slide-dock-panel" aria-hidden="true" inert>
       <div class="slide-dock__cards">
@@ -354,6 +355,22 @@ window.addEventListener('keydown', (event) => {
 })
 
 renderSlide(slides[0], 0)
+
+const printDeck = document.querySelector('#print-deck')
+window.addEventListener('beforeprint', () => {
+  const activeSlide = currentSlide
+  printDeck.replaceChildren()
+  slides.forEach((slide, index) => {
+    renderSlide(slide, index)
+    const page = document.createElement('section')
+    page.className = `print-page print-page--${slide.theme}`
+    page.append(slideContent.cloneNode(true))
+    printDeck.append(page)
+  })
+  currentSlide = activeSlide
+  renderSlide(slides[activeSlide], activeSlide)
+})
+window.addEventListener('afterprint', () => printDeck.replaceChildren())
 
 const canvas = document.querySelector('#scene')
 let renderer

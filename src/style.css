@@ -339,3 +339,48 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--violet); outlin
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.print-deck { display: none; }
+
+@page { size: 13.333in 7.5in; margin: 0; }
+@media print {
+  html, body, #app { width: auto; min-width: 0; min-height: 0; margin: 0; overflow: visible; }
+  body, #app { background: #fff !important; }
+  .deck-shell, .slide-dock, #scene, #coin-scene { display: none !important; }
+  .print-deck { display: block; }
+  .print-page {
+    position: relative;
+    display: grid;
+    width: 13.333in;
+    height: 7.5in;
+    padding: 0.28in;
+    overflow: hidden;
+    break-after: page;
+    page-break-after: always;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .print-page:last-child { break-after: auto; page-break-after: auto; }
+  .print-page--sky { background: var(--sky); }
+  .print-page--paper { background: var(--paper); }
+  .print-page--gray { background: var(--concrete); }
+  .print-page--lavender { background: var(--lavender); }
+  .print-page--sun { background: var(--sun); }
+  .print-page .slide-content {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    padding: 0.55in 0.65in;
+    gap: 0.55in;
+    border-radius: 0.22in;
+    transform: none;
+    animation: none !important;
+  }
+  .print-page .slide-content * { animation: none !important; }
+  .print-page .slide-copy h1 { font-size: clamp(34pt, 7vw, 72pt); }
+  .print-page .slide-content--cover .slide-copy h1 { font-size: clamp(42pt, 9vw, 88pt); }
+  .print-page .slide-body { font-size: 16pt; }
+  .print-page .point-list li, .print-page .topic-sticker p { font-size: 13pt; }
+  .print-page .slide-figure img { max-height: 62vh; }
+  .print-page .slide-orbit { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
